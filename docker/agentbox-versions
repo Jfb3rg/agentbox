@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Skriver ut versioner av alla installerade verktyg.
+v() { printf '  %-12s %s\n' "$1" "$( ("${@:2}") 2>/dev/null | head -n1 || echo saknas)"; }
+echo "[agentbox] versioner:"
+v node        node --version
+v cloudcli    cloudcli --version
+v claude      claude --version
+v codex       codex --version
+v gemini      gemini --version
+v opencode    opencode --version
+v cursor      cursor-agent --version
+v code-server code-server --version
+v playwright  playwright --version

@@ -1,0 +1,41 @@
+# agentbox – körs i VM:en (se docs/unraid-vm.md).
+# Starta:   docker compose up -d
+# Med Cloudflare-tunnel:  docker compose --profile tunnel up -d
+name: agentbox
+
+services:
+  agentbox:
+    image: ${AGENTBOX_IMAGE:-ghcr.io/jfb3rg/agentbox:latest}
+    container_name: agentbox
+    hostname: agentbox
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Europe/Stockholm}
+    ports:
+      # LAN-åtkomst direkt mot VM:ens IP (för test bredvid nuvarande lösning).
+      # Sätt BIND_IP=127.0.0.1 i .env om allt bara ska gå via Cloudflare-tunneln.
+      - "${BIND_IP:-0.0.0.0}:${CLOUDCLI_HOST_PORT:-3001}:3001"
+      - "${BIND_IP:-0.0.0.0}:${CODE_SERVER_HOST_PORT:-8080}:8080"
+    volumes:
+      # Inloggningar, inställningar, historik (~/.claude, ~/.claude.json, ~/.codex,
+      # ~/.gemini, ~/.cloudcli, code-server m.m.). Ligger på VM:ens disk.
+      - ${AGENTBOX_DATA:-/opt/agentbox/data}/root:/root
+      # Projektmappen från Unraid (/mnt/user/projects1 via virtiofs i VM:en).
+      - ${PROJECTS_DIR:-/mnt/projects}:/workspace
+      # Valfritt: låt agenterna styra Docker i VM:en (t.ex. för tester med containrar).
+      # Ger i praktiken full kontroll över VM:en. Avkommentera bara om du vill det.
+      # - /var/run/docker.sock:/var/run/docker.sock
+    shm_size: "1gb"          # Chromium/Playwright behöver mer än standard 64 MB
+    init: false              # tini finns redan i imagen
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: agentbox-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Sätt CLOUDFLARE_TUNNEL_TOKEN i .env}
+    depends_on:
+      - agentbox
