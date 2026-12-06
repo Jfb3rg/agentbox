@@ -36,6 +36,6 @@ services:
     profiles: ["tunnel"]
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Sätt CLOUDFLARE_TUNNEL_TOKEN i .env}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}   # sätts i .env när tunneln ska användas
     depends_on:
       - agentbox

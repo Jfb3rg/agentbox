@@ -68,14 +68,24 @@ Ge VM:en en fast IP (DHCP-reservation i routern är enklast).
 
 ## 4. Installera agentbox i VM:en
 
-Logga in via SSH (`ssh <användare>@<vm-ip>`, sedan `su -`) eller via VNC som root:
+Logga in som **root** i VNC-konsolen (eller via SSH). Skriv de tre raderna, en i
+taget – inget behöver kopieras:
 
 ```bash
-apt-get update && apt-get install -y curl
-curl -fsSL https://raw.githubusercontent.com/Jfb3rg/agentbox/main/vm/install.sh -o install.sh
-less install.sh
-bash install.sh
+apt install -y git
 ```
+
+```bash
+git clone https://github.com/Jfb3rg/agentbox
+```
+
+```bash
+bash agentbox/vm/install.sh
+```
+
+Skriptet installerar Docker, monterar projektmappen, frågar efter lösenord till
+code-server och git-namn, och frågar till sist om det ska starta agentbox.
+Första starten tar några minuter (imagen är några GB).
 
 Kontrollera att projektmappen syns:
 
@@ -83,22 +93,22 @@ Kontrollera att projektmappen syns:
 ls /mnt/projects
 ```
 
-Fyll i inställningarna och starta:
+Öppna sedan adresserna som skriptet skriver ut: `http://<vm-ip>:3001` (CloudCLI –
+välj lösenord vid första besöket) och `http://<vm-ip>:8080` (code-server).
+
+Bra att ha:
+
+```bash
+docker logs -f agentbox
+```
 
 ```bash
 nano /opt/agentbox/.env
 ```
 
 ```bash
-cd /opt/agentbox && docker compose pull && docker compose up -d
+cd /opt/agentbox && docker compose up -d
 ```
-
-```bash
-docker logs -f agentbox
-```
-
-Öppna sedan `http://<vm-ip>:3001` (CloudCLI – sätt lösenord vid första besöket)
-och `http://<vm-ip>:8080` (code-server).
 
 Fortsätt med [inloggning.md](inloggning.md) och sedan [cloudflare.md](cloudflare.md).
 

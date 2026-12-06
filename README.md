@@ -43,11 +43,18 @@ Cloudflare Tunnel ──► VM "agentbox" (Debian 13, Docker)
 
 ## Snabbstart (när VM:en finns)
 
+Som root i VM:en:
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Jfb3rg/agentbox/main/vm/install.sh -o install.sh
-bash install.sh
-nano /opt/agentbox/.env
-cd /opt/agentbox && docker compose pull && docker compose up -d
+apt install -y git
+```
+
+```bash
+git clone https://github.com/Jfb3rg/agentbox
+```
+
+```bash
+bash agentbox/vm/install.sh
 ```
 
 ## Imagen
