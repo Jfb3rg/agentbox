@@ -56,7 +56,43 @@ jobs:
             type=ref,event=branch,enable=${{ github.ref != 'refs/heads/main' }}
             type=sha,format=short
 
-      - name: Bygg (och pusha)
+      - name: Bygg för test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: agentbox:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Veckobygget ska alltid hämta nya agentversioner.
+          no-cache: ${{ github.event_name == 'schedule' }}
+          pull: true
+
+      - name: Röktest
+        run: |
+          set -eu
+          mkdir -p /tmp/ws /tmp/rootdata
+          docker run -d --name ab -p 3001:3001 -p 8080:8080 \
+            -e CODE_SERVER_PASSWORD=ci-test \
+            -v /tmp/rootdata:/root -v /tmp/ws:/workspace agentbox:ci
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3001/health >/dev/null && curl -s -o /dev/null http://127.0.0.1:8080/login; then ok=1; break; fi
+            sleep 2
+          done
+          docker logs ab
+          [ "$ok" = 1 ] || { echo "::error::CloudCLI/code-server svarade inte"; exit 1; }
+          docker exec ab id -u | grep -qx 0 || { echo "::error::kör inte som root"; exit 1; }
+          docker exec ab bash -c 'ps -o user=,comm= -C node,code-server' || true
+          for c in claude codex gemini opencode cursor-agent code-server cloudcli playwright; do
+            docker exec ab bash -lc "command -v $c >/dev/null" || { echo "::error::$c saknas"; exit 1; }
+          done
+          docker exec ab bash -lc 'agentbox-versions'
+          test -f /tmp/rootdata/.bashrc || { echo "::error::skel kopierades inte till /root"; exit 1; }
+          docker rm -f ab
+
+      - name: Pusha
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -64,8 +100,5 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Återanvänder exakt samma lager som testades ovan.
           cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # Veckobygget ska alltid hämta nya agentversioner.
-          no-cache: ${{ github.event_name == 'schedule' }}
-          pull: true
