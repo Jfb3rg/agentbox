@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Skriver ut versioner av alla installerade verktyg.
-v() { printf '  %-12s %s\n' "$1" "$( ("${@:2}") 2>/dev/null | head -n1 || echo saknas)"; }
+v() { printf '  %-12s %s\n' "$1" "$( ("${@:2}") 2>/dev/null | grep -v '^\[' | head -n1 || echo saknas)"; }
 echo "[agentbox] versioner:"
 v node        node --version
 v cloudcli    cloudcli --version
